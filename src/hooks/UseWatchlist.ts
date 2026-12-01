@@ -11,7 +11,7 @@ export function useWatchlist() {
 
   const loadWatchlist = useCallback(async (userId: string) => {
     const { data, error } = await supabase
-      .from("user_watchlist")
+      .from("watchlist")
       .select("title")
       .eq("user_id", userId)
       .order("created_at", { ascending: false });
@@ -113,7 +113,7 @@ export function useWatchlist() {
 
     setError(null);
 
-    const { error } = await supabase.from("user_watchlist").upsert(
+    const { error } = await supabase.from("watchlist").upsert(
       {
         user_id: userId,
         tmdb_id: title.id,
@@ -152,7 +152,7 @@ export function useWatchlist() {
     }
 
     const { error } = await supabase
-      .from("user_watchlist")
+      .from("watchlist")
       .delete()
       .eq("user_id", userId)
       .eq("tmdb_id", title.id)
@@ -185,7 +185,7 @@ const clearWatchlist = async () => {
   setError(null);
 
   const { error } = await supabase
-    .from("user_watchlist")
+    .from("watchlist")
     .delete()
     .eq("user_id", userId);
 
