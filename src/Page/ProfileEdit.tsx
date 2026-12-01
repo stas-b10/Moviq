@@ -1,7 +1,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { FaArrowLeft, FaCamera, FaCheck } from "react-icons/fa6";
+import { FaArrowLeft, FaCamera, FaCheck, FaPen, FaXmark } from "react-icons/fa6";
 import { supabase } from "../utils/supabase";
 import type { Avatar, ProfileForm } from "../utils/types/profile_edit";
 import Footer from "../components/Footer";
@@ -19,11 +19,21 @@ export default function EditProfile() {
 
   const [avatars, setAvatars] = useState<Avatar[]>([]);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [editingField, setEditingField] = useState<"username" | "full_name" | null>(null);
+  const [previewUrl, setPreviewUrl] = useState("");
+  const [draftValue, setDraftValue] = useState("");
+
+  useEffect(() => {
+  return () => {
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+    }
+  };
+}, [previewUrl]);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -79,17 +89,59 @@ export default function EditProfile() {
     loadProfile();
   }, []);
 
-  useEffect(() => {
-    if (!selectedFile) {
-      setPreviewUrl("");
-      return;
-    }
+  const validateUsername = (username: string) => {
+  if (username.length < 2 || username.length > 32) {
+    return "Username must be between 2 and 32 characters.";
+  }
 
-    const objectUrl = URL.createObjectURL(selectedFile);
-    setPreviewUrl(objectUrl);
+  if (!/^[a-zA-Z0-9_-]+$/.test(username)) {
+    return "Only letters, numbers, dashes, and underscores are allowed.";
+  }
 
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [selectedFile]);
+  if (!/[a-zA-Z]/.test(username)) {
+    return "Username must contain at least one letter.";
+  }
+
+  if (/^[-_]/.test(username)) {
+    return "Username cannot start with a dash or underscore.";
+  }
+
+  if (/--|__/.test(username)) {
+    return "Username cannot contain repeated dashes or underscores.";
+  }
+
+  return "";
+};
+
+const usernameChecks = [
+  {
+    label: "2–32 characters",
+    valid: draftValue.length >= 2 && draftValue.length <= 32,
+  },
+  {
+    label: "Letters, numbers, dashes, and underscores only",
+    valid: /^[a-zA-Z0-9_-]+$/.test(draftValue),
+  },
+  {
+    label: "At least one letter",
+    valid: /[a-zA-Z]/.test(draftValue),
+  },
+  {
+    label: "No spaces",
+    valid: !/\s/.test(draftValue),
+  },
+  {
+    label: "No repeated dashes or underscores",
+    valid: !/--|__/.test(draftValue),
+  },
+  {
+    label: "Cannot start with a dash or underscore",
+    valid: !/^[-_]/.test(draftValue),
+  },
+];
+
+const isUsernameValid = usernameChecks.every((check) => check.valid);
+const isFullNameValid = draftValue.trim().length >= 2 && draftValue.trim().length <= 20;
 
   const handleFileChange = (
     event: React.ChangeEvent<HTMLInputElement>
@@ -113,18 +165,25 @@ export default function EditProfile() {
       return;
     }
 
+    setPreviewUrl(URL.createObjectURL(file));
     setSelectedFile(file);
   };
 
+  
+
   const handleDefaultAvatar = (avatar: Avatar) => {
-    setSelectedFile(null);
-    setForm((previous) => ({
-      ...previous,
-      avatar_url: avatar.image_url,
-    }));
-    setError("");
-    setSuccess("");
-  };
+  setPreviewUrl("");
+  setSelectedFile(null);
+  
+
+  setForm((previous) => ({
+    ...previous,
+    avatar_url: avatar.image_url,
+  }));
+
+  setError("");
+  setSuccess("");
+};
 
   const handleSave = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -135,15 +194,15 @@ export default function EditProfile() {
     const username = form.username.trim();
     const fullName = form.full_name.trim();
 
-    if (!username) {
-      setError("Username is required.");
+    const usernameError = validateUsername(username);
+
+    if (usernameError) {
+      setError(usernameError);
       return;
     }
 
-    if (!/^[a-zA-Z0-9_.]{3,20}$/.test(username)) {
-      setError(
-        "Username must be 3–20 characters and contain only letters, numbers, underscores, or periods."
-      );
+    if (fullName.length < 2 || fullName.length > 20) {
+      setError("Full name must be between 2 and 20 characters.");
       return;
     }
 
@@ -206,6 +265,7 @@ export default function EditProfile() {
       });
 
       setSelectedFile(null);
+      setPreviewUrl("");
       setSuccess("Your profile has been updated successfully.");
 
       setTimeout(() => {
@@ -310,35 +370,43 @@ export default function EditProfile() {
               </section>
               <div className="hidden w-px self-stretch bg-gray-200 dark:bg-white/10 lg:block" />
               <div className="h-px bg-gray-200 dark:bg-white/10 lg:hidden" />
+          
               <section className="space-y-8">
                 <h2 className="text-lg font-bold">
                   Personal information
                 </h2>
-                <div>
-                  <label htmlFor="username" className="mb-2 block text-sm font-semibold">
-                    Username
-                  </label>
-                  <input type="text" id="username" name="username" value={form.username} onChange={(event) => setForm((previous) => ({ ...previous, username: event.target.value }))}
-                        maxLength={20}
-                        required
-                        placeholder="Your username"
-                        className="w-full rounded-xl border border-gray-200 bg-[#F7FBFF] px-4 py-3 outline-none transition focus:border-[#228EE5] dark:border-white/10 dark:bg-[#030A1B]"
-                    />
-                    <p className="mt-2 text-xs text-gray-500 dark:text-gray-400">
-                       3–20 characters. Letters, numbers, underscores, and periods.
+
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 p-4 dark:border-white/10">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Username
+                    </p>
+                    <p className="mt-1 truncate font-semibold">
+                      {form.username || "Not set"}
+                    </p>
+                  </div>
+                  <button type="button" onClick={() => {setEditingField("username"); setDraftValue(form.username); }} className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#228EE5]/30 px-3 py-2 text-sm font-semibold text-[#228EE5] transition-colors hover:bg-[#228EE5]/10">
+                    <FaPen />
+                    Edit
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 rounded-xl border border-gray-200 p-4 dark:border-white/10">
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Full name
+                    </p>
+                    <p className="mt-1 truncate font-semibold">
+                      {form.full_name || "Not set"}
                     </p>
                 </div>
-                <div>
-                  <label htmlFor="full_name" className="mb-2 block text-sm font-semibold">
-                    Full name
-                  </label>
-                  <input type="text" id="full_name" name="full_name" value={form.full_name} onChange={(event) => setForm((previous) => ({ ...previous, full_name: event.target.value }))}
-                        maxLength={50}
-                        placeholder="Your full name"
-                        className="w-full rounded-xl border border-gray-200 bg-[#F7FBFF] px-4 py-3 outline-none transition focus:border-[#228EE5] dark:border-white/10 dark:bg-[#030A1B]"
-                  />
+                  <button type="button" onClick={() => {setEditingField("full_name"); setDraftValue(form.full_name); }} className="flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-[#228EE5]/30 px-3 py-2 text-sm font-semibold text-[#228EE5] transition-colors hover:bg-[#228EE5]/10">
+                    <FaPen />
+                    Edit
+                  </button>
                 </div>
               </section>
+
             </div>
             {error && (
               <Alert message={error} type="error" onClose={() => setError("")} /> )}
@@ -370,6 +438,67 @@ export default function EditProfile() {
       <div className="mt-20">
       <Footer />
       </div>
+
+      {editingField && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/50 px-4 " onClick={() => setEditingField(null)}>
+          <div className="w-full max-w-md rounded-2xl border border-[#228EE5]/20 bg-white p-6 shadow-2xl dark:bg-[#0B1933]" onClick={(event) => event.stopPropagation()}>
+            <div className="mb-6 flex items-center justify-between">
+              <div className="ml-0.5">
+                <h2 className="text-xl font-bold">
+                  Edit {editingField === "username" ? "username" : "full name"}
+                </h2>
+                <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  Update your personal information.
+                </p>
+              </div>
+
+            <button type="button" onClick={() => setEditingField(null)} className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-gray-500 transition-colors hover:bg-gray-100 dark:hover:bg-white/10" aria-label="Close">
+              <FaXmark />
+            </button>
+           </div>
+            <div>
+              <label htmlFor="edit-profile-field" className="ml-1 mb-2 block text-sm font-semibold">
+                {editingField === "username" ? "Username" : "Full name"}
+              </label>
+              <input autoFocus id="edit-profile-field" type="text" maxLength={editingField === "username" ? 32 : 20} value={draftValue} onChange={(event) => setDraftValue(event.target.value)}
+                     placeholder={ editingField === "username" ? "Your username" : "Your full name"} className="w-full rounded-xl border border-gray-200 bg-[#F7FBFF] px-4 py-3 outline-none transition focus:border-[#228EE5] dark:border-white/10 dark:bg-[#030A1B]"
+              />
+                {editingField === "username" && (
+                  <div className="ml-1 mt-4 space-y-2">
+                    {usernameChecks.map((check) => (
+                      <div key={check.label} className={`flex items-center gap-2 text-xs transition-colors ${ check.valid ? "text-green-500" : "text-red-500" }`}>
+                        {check.valid ? ( <FaCheck className="shrink-0" /> ) : ( <FaXmark className="shrink-0" /> )}
+                        <span>{check.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {editingField === "full_name" && (
+                <div className="ml-1 mt-3 flex items-center justify-between">
+                  <p className={`text-xs ${ isFullNameValid ? "text-green-500" : "text-red-500" }`}>
+                    {isFullNameValid ? "Full name must be 2–20 characters" : draftValue.trim().length < 2 ? "Full name must contain at least 2 characters" : "Full name cannot exceed 20 characters"}
+                  </p>
+
+                  <p className={`text-xs ${ isFullNameValid ? "text-gray-500 dark:text-gray-400" : "text-red-500" }`}>
+                    {form.full_name.length}/20
+                  </p>
+                </div>
+                )}
+            </div>
+
+            <div className="mt-7 flex justify-end gap-3">
+              <button type="button" onClick={() => setEditingField(null)} className="cursor-pointer rounded-xl border border-gray-200 px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-gray-100 dark:border-white/10 dark:hover:bg-white/5">
+                Cancel
+              </button>
+              <button type="button" disabled={ editingField === "username" ? !isUsernameValid : !isFullNameValid } onClick={() => { if (!editingField) return; setForm((previous) => ({ ...previous, [editingField]: draftValue, })); setError(""); setEditingField(null); }} 
+                      className="cursor-pointer rounded-xl bg-[#228EE5] px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1676c7] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-[#228EE5]">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }
