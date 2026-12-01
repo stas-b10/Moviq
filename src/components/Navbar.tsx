@@ -11,7 +11,6 @@ import Notifications from "./Notifications";
 import { supabase } from "../utils/supabase";
 import {searchTitles,type TMDBTrendingTitle,} from "../utils/types/tmdb";
 import { ImExit } from "react-icons/im";
-import { FaUserFriends } from "react-icons/fa";
 
 export default function Navbar() {
   const [darkMode,setDarkMode] = useState(true);
@@ -31,6 +30,7 @@ export default function Navbar() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [username, setUsername] = useState<string | null>(null);
   const [joinedAt, setJoinedAt] = useState<string | null>(null);
+  const [fullName, setFullName] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", darkMode);
@@ -221,7 +221,7 @@ const handleLogout = async () => {
   const fetchProfile = async (userId: string) => {
     const { data, error } = await supabase
       .from("profiles")
-      .select("avatar_url, username")
+      .select("avatar_url, full_name, username")
       .eq("id", userId)
       .maybeSingle();
 
@@ -234,6 +234,7 @@ const handleLogout = async () => {
 
     setAvatarUrl(data?.avatar_url ?? null);
     setUsername(data?.username ?? null);
+    setFullName(data?.full_name ?? null);
   };
 
   const loadUser = async () => {
@@ -247,6 +248,7 @@ const handleLogout = async () => {
     if (error || !user) {
       setAvatarUrl(null);
       setUsername(null);
+      setFullName(null);
       setJoinedAt(null);
       return;
     }
@@ -263,6 +265,7 @@ const handleLogout = async () => {
     if (event === "SIGNED_OUT" || !session?.user) {
       setAvatarUrl(null);
       setUsername(null);
+      setFullName(null);
       setJoinedAt(null);
       return;
     }
@@ -415,7 +418,7 @@ const handleLogout = async () => {
               </div>
               <div className="min-w-0">
                 <p className="truncate text-base font-bold text-[#091E51] dark:text-white">
-                  {username || "User"}
+                  {fullName || username || "User"}
                 </p>
                 <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
                   Joined{" "}
@@ -428,21 +431,13 @@ const handleLogout = async () => {
               <IoPerson className="mb-0.5 mr-3"/>
               My Profile
              </Link>
-             <Link to="/wishlist" onClick={() => setProfileOpen(false)} className="flex items-center rounded-xl px-3 py-3 text-[15px] inter-bold text-[#091E51] transition-colors duration-300 hover:bg-gray-100 dark:text-white dark:hover:bg-white/10">
+             <Link to="/watchlist" onClick={() => setProfileOpen(false)} className="flex items-center rounded-xl px-3 py-3 text-[15px] inter-bold text-[#091E51] transition-colors duration-300 hover:bg-gray-100 dark:text-white dark:hover:bg-white/10">
               <BsFillBookmarkStarFill className="mb-0.5 mr-3"/>
-              My Wishlist
-             </Link>
-             <Link to="/ratings" onClick={() => setProfileOpen(false)} className="flex items-center rounded-xl px-3 py-3 text-[15px] inter-bold text-[#091E51] transition-colors duration-300 hover:bg-gray-100 dark:text-white dark:hover:bg-white/10">
-              <FaStar className="mb-0.5 mr-3"/>
-              My Ratings
+              My Watchlist
              </Link>
              <Link to="/reviews" onClick={() => setProfileOpen(false)} className="flex items-center rounded-xl px-3 py-3 text-[15px] inter-bold text-[#091E51] transition-colors duration-300 hover:bg-gray-100 dark:text-white dark:hover:bg-white/10">
               <MdReviews className="mb-0.5 mr-3"/>
               My Reviews
-             </Link>
-             <Link to="/friends" onClick={() => setProfileOpen(false)} className="flex items-center rounded-xl px-3 py-3 text-[15px] inter-bold text-[#091E51] transition-colors duration-300 hover:bg-gray-100 dark:text-white dark:hover:bg-white/10">
-              <FaUserFriends className="mb-0.5 mr-3"/>
-              My Friends
              </Link>
              <Link to="/favorites" onClick={() => setProfileOpen(false)} className="flex items-center rounded-xl px-3 py-3 text-[15px] inter-bold text-[#091E51] transition-colors duration-300 hover:bg-gray-100 dark:text-white dark:hover:bg-white/10">
               <MdFavorite className="mb-0.5 mr-3"/>

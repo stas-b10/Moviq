@@ -389,3 +389,41 @@ export async function searchTitles(
     .sort((a, b) => b.vote_average - a.vote_average)
     .slice(0, 10);
 }
+
+
+export interface TMDBPerson {
+  id: number;
+  name: string;
+  profile_path: string | null;
+  known_for_department: string;
+  popularity: number;
+  known_for: TMDBTitle[];
+}
+
+interface TMDBPeopleResponse {
+  results: TMDBPerson[];
+  total_results: number;
+}
+
+export async function searchActors(
+  query: string
+): Promise<TMDBPerson[]> {
+  const normalizedQuery = query.trim();
+
+  if (!normalizedQuery) return [];
+
+  const data = await invokeTMDB<TMDBPeopleResponse>({
+    type: "person",
+    action: "search",
+    query: normalizedQuery,
+    page: 1,
+  });
+
+  return (data.results ?? [])
+    .filter(
+      (person) =>
+        person.known_for_department === "Acting" &&
+        person.profile_path !== null
+    )
+    .slice(0, 10);
+}

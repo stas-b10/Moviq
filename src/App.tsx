@@ -19,6 +19,7 @@ import About from "./Page/About";
 import AllMovies from "./Page/AllMovies";
 import AllTrendings from "./Page/AllTrendings";
 import Watchlist from "./Page/Watchlist";
+import ProfileEdit from "./Page/ProfileEdit";
 
 export default function App() {
   const location = useLocation();
@@ -73,6 +74,7 @@ export default function App() {
               <Route path="/all_movies" element={<AllMovies />} />
               <Route path="/all_trendings" element={<AllTrendings />} />
               <Route path="/watchlist" element={<Watchlist />} />
+              <Route path="/edit-profile" element={<ProfileEdit />} />
               <Route path="/home" element={<Home />} />
             </Routes>
           </motion.div>
